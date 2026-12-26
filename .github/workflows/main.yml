@@ -1,0 +1,31 @@
+name: build-ps2
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    env:
+      TYRA_REPO: https://github.com/h4rdc0m/tyra.git
+      TYRA_ROOT: /opt/tyra
+      USE_TYRA: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bajar Tyra
+        if: env.USE_TYRA == '1'
+        run: git clone --depth 1 "$TYRA_REPO" "$TYRA_ROOT"
+
+      - name: Compilar ELF
+        run: make -j"$(nproc)" ${USE_TYRA:+USE_TYRA=1 TYRA_ROOT=$TYRA_ROOT}
+
+      - name: Subir cabana.elf
+        uses: actions/upload-artifact@v4
+        with:
+          name: cabana-elf
+          path: cabana.elf
